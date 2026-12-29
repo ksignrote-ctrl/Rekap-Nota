@@ -89,6 +89,13 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 #ls tbody tr{cursor:pointer}.ax{text-align:right;white-space:nowrap}.kc{padding:4px 11px;min-height:34px;font-size:14.5px}.un{font-size:14px;color:var(--ink2);margin-left:8px;padding:0}
 #du{width:min(460px,calc(100vw - 24px))}#duf{padding:22px 24px 0;overflow-wrap:anywhere}#duf h2{margin:0 0 12px}#duf p{margin:10px 0 0;color:var(--ink2);font-size:15px}
 .pr{display:none}
+.tb{position:relative;display:block;width:48px;height:48px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--soft);overflow:hidden;font-size:13px}.tb img{width:100%;height:100%;object-fit:cover;display:block}
+.tb b{position:absolute;right:0;bottom:0;background:var(--ink);color:var(--bg);font-size:12px;line-height:1;padding:3px 5px;border-radius:5px 0 0 0}
+.gh{display:flex;gap:4px 24px;align-items:baseline;flex-wrap:wrap}.gh label{font-size:15px;cursor:pointer}.gh input{width:auto;min-height:0;margin-right:7px}#gal>p{margin:0 0 14px;color:var(--ink2);font-size:15px}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px 18px}.gl figure{margin:0;min-width:0}
+.gl button{display:block;width:100%;height:260px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--soft);overflow:hidden}.gl button:hover{border-color:var(--ink)}
+.gl img{width:100%;height:100%;object-fit:contain;display:block}
+.gl figcaption{font-size:14.5px;line-height:1.4;margin-top:7px;overflow-wrap:anywhere}.gl figcaption span{display:block;color:var(--ink2)}
 @media screen and (max-width:760px){
  .per{flex-wrap:nowrap}.per select{flex:1;min-width:0}
  .w{padding:0 16px}
@@ -100,7 +107,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
  #ls td{border:0;padding:0}#ls td:empty{display:none}
  #ls .tg{grid-row:2;color:var(--ink2);font-size:14px}#ls .pk{grid-row:1;grid-column:1}#ls .mk{grid-row:1;grid-column:2}
  #ls .mk::before{content:"+ "}#ls .kk::before{content:"− "}#ls tfoot .mk,#ls tfoot .kk{grid-row:auto;grid-column:1/-1}
- #ls .kt{grid-row:3;grid-column:1/-1;font-size:14px;color:var(--ink2)}#ls .fo{grid-row:2;grid-column:2}#ls .ax{grid-column:1/-1;text-align:left;margin-top:8px}#ls .kc{min-height:42px;padding:6px 16px}
+ #ls .kt{grid-row:3;grid-column:1;font-size:14px;color:var(--ink2)}#ls .fo{grid-row:2/span 2;grid-column:2;justify-self:end;margin-top:4px}.gl{grid-template-columns:1fr 1fr;gap:18px 12px}.gl button{height:210px}#ls .ax{grid-column:1/-1;text-align:left;margin-top:8px}#ls .kc{min-height:42px;padding:6px 16px}
  .gd label{grid-column:1/-1}.gd .d2{grid-column:span 3}
  #fm{padding:18px 16px 0}
  .it{grid-template-columns:62px 1fr 1fr 42px}.it>:first-child{grid-column:1/-1}.it.hd{display:none}
@@ -114,6 +121,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
  .w{padding:0;max-width:none}body{font-size:10.5pt}table{font-size:9pt}th,td{padding-top:5px;padding-bottom:5px}
  #vr[hidden],#vn[hidden]{display:block!important}.pr{display:block;margin:0}tr,.gf{break-inside:avoid}h2,.lg{break-after:avoid}
  .sum div:last-child dd{font-size:1.5rem}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.br{text-decoration:none}
+ #gal{break-before:page}#gal.tc,#gal.ko{display:none}#gal h2{margin-top:0}.gl{grid-template-columns:1fr 1fr;gap:5mm 8mm}.gl figure{break-inside:avoid}.gl button{height:104mm;border-radius:0;background:none}.gl figcaption{font-size:9pt}
 }
 </style>
 </head>
@@ -136,7 +144,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
    <select id="ur" aria-label="Urutan"><option value="d">Terbaru dulu</option><option value="a">Terlama dulu</option></select></div>
   <div id="ls"></div>
  </section>
- <section id="vr" role="tabpanel" aria-labelledby="tr" hidden></section>
+ <section id="vr" role="tabpanel" aria-labelledby="tr" hidden><div id="vrk"></div><div id="gal"></div></section>
 </main>
 <footer><div class="at"><button class="b" id="bk">Simpan cadangan</button><button class="b" id="pl">Pulihkan dari cadangan</button><input type="file" id="plf" accept=".json" hidden></div>
 Data dan foto tersimpan di browser ini saja. Kalau data browser dihapus atau ganti komputer, data hanya bisa kembali lewat berkas cadangan.</footer>
@@ -181,12 +189,14 @@ const ls={get(k){try{return localStorage.getItem('rn-'+k)}catch(e){return null}}
 const TIPE=['image/jpeg','image/png','image/webp','application/pdf'];
 
 /* penyimpanan */
-let db,D=[];
+let db,D=[],FT=new Map,UR=new Map;
 const buka=()=>new Promise((ok,no)=>{const r=indexedDB.open('rekap-nota',1);r.onupgradeneeded=()=>{r.result.createObjectStore('nota',{keyPath:'id'});r.result.createObjectStore('foto',{keyPath:'id'}).createIndex('nota','nota')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error('terkunci'))});
 const baca=(st,ix,key)=>new Promise((ok,no)=>{let s=db.transaction(st).objectStore(st);if(ix)s=s.index(ix);const r=s.getAll(key);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tulis=f=>new Promise((ok,no)=>{const t=db.transaction(['nota','foto'],'readwrite');t.oncomplete=()=>{ch&&ch.postMessage(1);ok()};t.onerror=t.onabort=()=>no(t.error||Error('gagal menulis'));f(t.objectStore('nota'),t.objectStore('foto'))});
 const ch=window.BroadcastChannel?new BroadcastChannel('rekap-nota'):null;if(ch)ch.onmessage=muat;
-async function muat(){D=await baca('nota');gambar()}
+async function muat(){const[n,a]=await Promise.all([baca('nota'),baca('foto')]);D=n;FT=new Map;a.sort((x,y)=>x.id<y.id?-1:1).forEach(x=>{if(!FT.has(x.nota))FT.set(x.nota,[]);FT.get(x.nota).push(x)});
+ const ada=new Set(a.map(x=>x.id));UR.forEach((u,i)=>{if(!ada.has(i)){URL.revokeObjectURL(u);UR.delete(i)}});gambar()}
+const ftn=x=>FT.get(x.id)||[],pdf=x=>x.blob.type==='application/pdf',ur=x=>{let u=UR.get(x.id);if(!u)UR.set(x.id,u=URL.createObjectURL(x.blob));return u};
 const urut=(a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:(a.jenis===b.jenis?a.dibuat-b.dibuat:a.jenis==='m'?-1:1);
 const nilai=x=>x.jenis==='m'?x.total:-x.total;
 
@@ -214,7 +224,7 @@ function gambar(cetak){
  const A=D.filter(dlm),sa=D.filter(sblm).reduce((s,x)=>s+nilai(x),0),mk=jml(A,'m'),kl=jml(A,'k');
  $('#sum').innerHTML=(P.y?`<div class="aw"><dt>Saldo sebelumnya</dt><dd>${rp(sa)}</dd></div>`:'')+`<div><dt><i class="dt i"></i>Pemasukan</dt><dd>${rp(mk)}</dd></div><div><dt><i class="dt o"></i>Pengeluaran</dt><dd>${rp(kl)}</dd></div>`+(P.y?'':'<div class="aw"></div>')+`<div><dt>Saldo akhir</dt><dd>${rp(sa+mk-kl)}</dd></div>`;
  $('#prp').textContent='Periode: '+nmP();
- daftar(cetak===true,sa);rekap(A);
+ daftar(cetak===true,sa);rekap(A);galeri(A);
  const c=ls.get('cad'),tua=!c||Date.now()-c>7*864e5;$('#cad').hidden=!(D.length>=5&&tua);
  if(!$('#cad').hidden)$('#cad').innerHTML=`<span>${c?'Cadangan terakhir sudah lebih dari seminggu.':'Data ini belum pernah dicadangkan.'}</span><button class="tx" data-bk>Simpan cadangan sekarang</button>`;
 }
@@ -223,19 +233,26 @@ function daftar(ct,sa){
  if(!R.length){$('#ls').innerHTML=!D.length?'<div class="ks"><h2>Belum ada nota</h2><p>Mulai dengan mencatat uang yang ada sekarang sebagai pemasukan berkategori "Saldo awal", lalu masukkan nota satu per satu.</p><button class="b u np" data-baru="m">Catat saldo awal</button> <button class="b np" data-baru="k">Tambah nota pengeluaran</button></div>':`<div class="ks"><h2>Tidak ada nota yang cocok</h2><p>${F.on?'Coba ubah pencarian atau saringannya.':'Belum ada nota untuk '+E(nmP())+'.'}</p>${F.on?'<button class="b np" data-reset>Hapus saringan</button>':''}</div>`;return}
  let s=sa;const T=R.map(x=>{s+=nilai(x);return[x,s]});if(!ct&&$('#ur').value==='d')T.reverse();
  $('#ls').innerHTML=`<table><thead><tr><th>Tanggal</th><th>Nota</th><th>Kategori</th><th class="n">Masuk</th><th class="n">Keluar</th>${F.on?'':'<th class="n">Saldo</th>'}<th class="fo">Foto</th><th class="np ax"><span class="vh">Tindakan</span></th></tr></thead><tbody>`+T.map(([x,s])=>{const k=[x.no&&'No. '+x.no,x.item.map(i=>i.n).filter(Boolean).join(', '),x.cat].filter(Boolean).join('. '),l=[x.proyek,x.cara==='Tunai'?'':x.cara].filter(Boolean).join(', ');
-  return `<tr data-r="${E(x.id)}"><td class="tg">${tgl(x.tgl)}</td><td class="pk"><button class="br" data-id="${E(x.id)}">${E(x.pihak||x.kat||'Tanpa nama')}</button>${k?`<small>${E(k)}</small>`:''}</td><td class="kt">${E(x.kat)}${l?`<small>${E(l)}</small>`:''}</td><td class="n mk">${x.jenis==='m'?nf.format(x.total):''}</td><td class="n mk kk">${x.jenis==='k'?nf.format(x.total):''}</td>${F.on?'':`<td class="n hs">${nf.format(s)}</td>`}<td class="fo">${x.foto?`<button class="tx" data-foto="${E(x.id)}">${x.foto} foto</button>`:''}</td><td class="np ax"><button class="b kc" data-id="${E(x.id)}" aria-label="Ubah nota ${E(x.pihak||x.kat)}">Ubah</button> <button class="b kc" data-hps="${E(x.id)}" aria-label="Hapus nota ${E(x.pihak||x.kat)}">Hapus</button></td></tr>`}).join('')+
+  return `<tr data-r="${E(x.id)}"><td class="tg">${tgl(x.tgl)}</td><td class="pk"><button class="br" data-id="${E(x.id)}">${E(x.pihak||x.kat||'Tanpa nama')}</button>${k?`<small>${E(k)}</small>`:''}</td><td class="kt">${E(x.kat)}${l?`<small>${E(l)}</small>`:''}</td><td class="n mk">${x.jenis==='m'?nf.format(x.total):''}</td><td class="n mk kk">${x.jenis==='k'?nf.format(x.total):''}</td>${F.on?'':`<td class="n hs">${nf.format(s)}</td>`}<td class="fo">${kecilan(x)}</td><td class="np ax"><button class="b kc" data-id="${E(x.id)}" aria-label="Ubah nota ${E(x.pihak||x.kat)}">Ubah</button> <button class="b kc" data-hps="${E(x.id)}" aria-label="Hapus nota ${E(x.pihak||x.kat)}">Hapus</button></td></tr>`}).join('')+
  `</tbody><tfoot><tr><td colspan="3">Jumlah ${R.length} nota${F.on?' yang cocok':''}</td><td class="n mk">${nf.format(jml(R,'m'))}</td><td class="n mk kk">${nf.format(jml(R,'k'))}</td>${F.on?'':'<td class="hs"></td>'}<td class="fo"></td><td class="np ax"></td></tr></tfoot></table>`;
 }
+function kecilan(x){const a=ftn(x);if(!a.length)return'';const i=a.find(y=>!pdf(y));return`<button class="tb" data-foto="${E(x.id)}" aria-label="Lihat ${a.length} foto nota ${E(x.pihak||x.kat)}">${i?`<img alt="" loading="lazy" decoding="async" src="${ur(i)}">`:'PDF'}${a.length>1?`<b>${a.length}</b>`:''}</button>`}
+/* foto semua nota di periode ini; hanya digambar ulang kalau isinya berubah supaya gambar siap saat dicetak */
+let GL=[],gk='';
+function galeri(A){const N=A.filter(x=>ftn(x).length).sort(urut),b=A.length-N.length;GL=N.flatMap(ftn);let i=0;
+ const h=!A.length?'':`<div class="gh"><h2>Foto nota</h2>${GL.length?`<label class="np"><input type="checkbox" id="ikut"${ls.get('foto')==='0'?'':' checked'}>Ikut dicetak</label>`:''}</div><p>${GL.length?`${GL.length} foto dari ${N.length} nota.${b?` ${b} nota belum ada fotonya.`:''}`:'Belum ada foto di periode ini. Buka notanya, lalu tekan "Pilih foto atau PDF".'}</p><div class="gl">${N.map(x=>ftn(x).map((y,k,a)=>`<figure><button data-g="${i++}" aria-label="Perbesar foto nota ${E(x.pihak||x.kat)}">${pdf(y)?'Berkas PDF':`<img alt="" decoding="async" src="${ur(y)}">`}</button><figcaption>${E(x.pihak||x.kat)}<span>${tgl(x.tgl)}${x.no?', No. '+E(x.no):''}${a.length>1?`, foto ${k+1} dari ${a.length}`:''}</span><span>${x.jenis==='m'?'Masuk':'Keluar'} ${rp(x.total)}</span></figcaption></figure>`).join('')).join('')}</div>`;
+ const g=$('#gal');g.classList.toggle('ko',!GL.length);g.classList.toggle('tc',ls.get('foto')==='0');if(h!==gk){gk=h;g.innerHTML=h}}
+$('#gal').onchange=e=>{ls.set('foto',e.target.checked?'1':'0');$('#gal').classList.toggle('tc',!e.target.checked)};
 const grup=(a,f)=>{const m=new Map;a.forEach(x=>{const k=f(x);m.set(k,(m.get(k)||0)+x.total)});return[...m].sort((a,b)=>b[1]-a[1])};
 const ub=(f,j,v)=>` <button class="tx np un" data-nm="${f}" data-j="${j}" data-v="${E(v)}" aria-label="Ubah nama ${E(v||'yang kosong')}">Ubah nama</button>`;
 function perKat(A,j){const a=A.filter(x=>x.jenis===j),t=jml(a,j),g=grup(a,x=>x.kat||'Tanpa kategori');
  return `<h2>${j==='k'?'Pengeluaran':'Pemasukan'} per kategori</h2>`+(g.length?`<table><tbody>${g.map(([k,v])=>`<tr><td style="width:60%">${E(k)}${ub('kat',j,k==='Tanpa kategori'?'':k)}<div class="kb ${j==='k'?'o':'i'}" style="width:${v/g[0][1]*100}%"></div></td><td class="n">${nf.format(v)}</td><td class="n">${nf.format(Math.round(v/t*1000)/10)}%</td></tr>`).join('')}</tbody><tfoot><tr><td>Jumlah</td><td class="n">${nf.format(t)}</td><td></td></tr></tfoot></table>`:'<p>Belum ada data di periode ini.</p>')}
 function bulanan(y){let s=D.filter(x=>x.tgl<y).reduce((s,x)=>s+nilai(x),0);return BL.map((b,i)=>{const a=D.filter(x=>x.tgl.startsWith(y+'-'+String(i+1).padStart(2,'0'))),m=jml(a,'m'),k=jml(a,'k');s+=m-k;return{b,m,k,s,n:a.length}})}
 function rekap(A){
- if(!D.length){$('#vr').innerHTML='<div class="ks"><p>Rekap muncul setelah ada nota.</p></div>';return}
+ if(!D.length){$('#vrk').innerHTML='<div class="ks"><p>Rekap muncul setelah ada nota.</p></div>';return}
  const y=P.y||D.map(x=>x.tgl).sort().pop().slice(0,4),B=bulanan(y),mx=Math.max(1,...B.map(b=>Math.max(b.m,b.k)));
  const pr=[...new Set(A.map(x=>x.proyek).filter(Boolean))];
- $('#vr').innerHTML=`<div class="dua"><div>${perKat(A,'k')}</div><div>${perKat(A,'m')}</div></div>`+
+ $('#vrk').innerHTML=`<div class="dua"><div>${perKat(A,'k')}</div><div>${perKat(A,'m')}</div></div>`+
  (pr.length?`<h2>Per proyek atau kegiatan</h2><table><thead><tr><th>Proyek</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Selisih</th></tr></thead><tbody>${[...pr.sort(),''].map(p=>{const a=A.filter(x=>(x.proyek||'')===p);if(!a.length)return'';const m=jml(a,'m'),k=jml(a,'k');return`<tr><td>${E(p||'Tanpa proyek')}${ub('proyek','',p)}</td><td class="n">${nf.format(m)}</td><td class="n">${nf.format(k)}</td><td class="n">${nf.format(m-k)}</td></tr>`}).join('')}</tbody></table>`:'')+
  `<h2>Per bulan, ${E(y)}</h2><p class="lg"><span><i class="dt i"></i>Pemasukan</span><span><i class="dt o"></i>Pengeluaran</span></p><div class="gf">${B.map((b,i)=>`<button data-b="${String(i+1).padStart(2,'0')}" data-y="${E(y)}" class="${P.m&&+P.m===i+1?'on':''}" data-t="${b.b} ${E(y)}\nMasuk ${rp(b.m)}\nKeluar ${rp(b.k)}" aria-label="${b.b}: masuk ${rp(b.m)}, keluar ${rp(b.k)}">${b.m?`<i class="i" style="height:${b.m/mx*96}%"></i>`:''}${b.k?`<i class="o" style="height:${b.k/mx*96}%"></i>`:''}</button>`).join('')}</div><div class="gx" aria-hidden="true">${BL.map(b=>`<span>${b.slice(0,3)}</span>`).join('')}</div>`+
  `<table class="bl" style="margin-top:22px"><thead><tr><th>Bulan</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Selisih</th><th class="n">Saldo akhir</th></tr></thead><tbody>${B.filter(b=>b.n).map(b=>`<tr><td>${b.b}</td><td class="n">${nf.format(b.m)}</td><td class="n">${nf.format(b.k)}</td><td class="n">${nf.format(b.m-b.k)}</td><td class="n">${nf.format(b.s)}</td></tr>`).join('')}</tbody></table>`;
@@ -244,7 +261,7 @@ function tab(r){$('#vn').hidden=r;$('#vr').hidden=!r;$('#tn').setAttribute('aria
 $('#tn').onclick=()=>tab(false);$('#tr').onclick=()=>tab(true);
 ['cari','fj','fk','fp','ur'].forEach(i=>$('#'+i).addEventListener('input',()=>gambar()));
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){const r=e.target.closest('[data-r]');if(r&&!String(getSelection()))form(D.find(x=>x.id===r.dataset.r));return}const d=t.dataset;
- if(d.hps)hapus(D.find(x=>x.id===d.hps));else if(d.nm)ubahNama(d.nm,d.j,d.v);else if(d.id)form(D.find(x=>x.id===d.id));else if(d.foto)lihat(d.foto);else if(d.baru)form(null,d.baru,d.baru==='m'?'Saldo awal':'');
+ if(d.hps)hapus(D.find(x=>x.id===d.hps));else if(d.nm)ubahNama(d.nm,d.j,d.v);else if(d.id)form(D.find(x=>x.id===d.id));else if(d.foto)lihat(d.foto);else if(d.g)tampil(GL,+d.g);else if(d.baru)form(null,d.baru,d.baru==='m'?'Saldo awal':'');
  else if('bk' in d)cadang();else if('reset' in d){['cari','fj','fk','fp'].forEach(i=>$('#'+i).value='');gambar()}
  else if(d.b){P={y:d.y,m:d.b};tip.hidden=true;gambar()}});
 const tip=$('#tip');function tp(e){const t=e.target.closest&&e.target.closest('[data-t]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.t;tip.hidden=false;const r=t.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left+r.width/2-tip.offsetWidth/2))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-6)+'px'}
@@ -308,8 +325,8 @@ $('#duf').onsubmit=async e=>{e.preventDefault();const b=$('#dui').value.trim();i
 let G=[],gi=0,gu;const lh=$('#lh');
 function tampil(a,i){const x=a[i];if(x.blob.type==='application/pdf'){const u=URL.createObjectURL(x.blob);window.open(u);setTimeout(()=>URL.revokeObjectURL(u),6e4);if(!lh.open)return}
  G=a.filter(y=>y.blob.type!=='application/pdf');gi=Math.max(0,G.indexOf(x));ganti(0);if(!lh.open)lh.showModal()}
-function ganti(d){gi=(gi+d+G.length)%G.length;if(gu)URL.revokeObjectURL(gu);gu=URL.createObjectURL(G[gi].blob);lh.querySelector('img').src=gu;$('#lk').textContent=`${gi+1} dari ${G.length}`;$('#ls1').disabled=$('#ls2').disabled=G.length<2}
-async function lihat(id){const a=(await baca('foto','nota',id)).sort((a,b)=>a.id<b.id?-1:1);if(a.length){const i=a.findIndex(x=>x.blob.type!=='application/pdf');if(i<0)form(D.find(x=>x.id===id));else tampil(a,i)}}
+function ganti(d){gi=(gi+d+G.length)%G.length;if(gu)URL.revokeObjectURL(gu);gu=URL.createObjectURL(G[gi].blob);lh.querySelector('img').src=gu;const n=D.find(y=>y.id===G[gi].nota);$('#lk').textContent=(n?`${n.pihak||n.kat}, ${tgl(n.tgl)}. `:'')+`${gi+1} dari ${G.length}`;$('#ls1').disabled=$('#ls2').disabled=G.length<2}
+function lihat(id){const a=FT.get(id)||[];if(a.length)tampil(a,Math.max(0,a.findIndex(x=>!pdf(x))))}
 $('#ls1').onclick=()=>ganti(-1);$('#ls2').onclick=()=>ganti(1);$('#lt').onclick=()=>lh.close();
 
 /* unduh, cadangan, cetak */
@@ -330,35 +347,44 @@ $('#plf').onchange=async e=>{const b=e.target.files[0];e.target.value='';if(!b)r
  await tulis((a,c)=>{lama.forEach(x=>c.delete(x.id));n.forEach(x=>a.put(x));fs.forEach(x=>c.put(x))});
  if(j.nama&&!ls.get('nama')){nm.value=String(j.nama).slice(0,80);ls.set('nama',nm.value);jd()}
  await muat();const r=j.nota.length-n.length;kabar(`${n.length} nota dan ${fs.length} foto dipulihkan.${r?` ${r} nota rusak dilewati.`:''}`)}catch(z){kabar('Cadangan tidak bisa dipulihkan: '+z.message)}};
-$('#cetak').onclick=()=>print();addEventListener('beforeprint',()=>gambar(true));addEventListener('afterprint',()=>gambar());
+$('#cetak').onclick=async()=>{await Promise.all([...document.querySelectorAll('#gal img')].map(i=>i.complete||new Promise(r=>i.onload=i.onerror=r)));print()};addEventListener('beforeprint',()=>gambar(true));addEventListener('afterprint',()=>gambar());
 
 /* berkas .xlsx, ditulis langsung tanpa pustaka luar */
 const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}return t})();
 const crc=b=>{let c=-1;for(const x of b)c=CT[(c^x)&255]^c>>>8;return(c^-1)>>>0};
-function zip(fs){const te=new TextEncoder,o=[],cd=[];let p=0,cz=0;for(const[n,s]of fs){const nb=te.encode(n),d=te.encode(s),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46)),k=crc(d);
+function zip(fs){const te=new TextEncoder,o=[],cd=[];let p=0,cz=0;for(const[n,s]of fs){const nb=te.encode(n),d=typeof s==='string'?te.encode(s):s,h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46)),k=crc(d);
  h.setUint32(0,0x04034b50,1);c.setUint32(0,0x02014b50,1);c.setUint16(4,20,1);[[h,4],[c,6]].forEach(([v,q])=>{v.setUint16(q,20,1);v.setUint16(q+8,33,1);v.setUint32(q+10,k,1);v.setUint32(q+14,d.length,1);v.setUint32(q+18,d.length,1);v.setUint16(q+22,nb.length,1)});c.setUint32(42,p,1);
  o.push(h,nb,d);cd.push(c,nb);p+=30+nb.length+d.length;cz+=46+nb.length}
  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,1);e.setUint16(8,fs.length,1);e.setUint16(10,fs.length,1);e.setUint32(12,cz,1);e.setUint32(16,p,1);return new Blob([...o,...cd,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 const X_=s=>E(String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'')),kol=i=>String.fromCharCode(65+i);
 /* sel: teks, angka, {t:tanggal}, {h:judul}, {f:rumus,v:hasil} */
-function lembar(R,lb){return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${lb.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${R.map((r,y)=>`<row r="${y+1}">${r.map((v,i)=>{const a=kol(i)+(y+1);if(v===''||v==null)return'';
- if(typeof v==='number')return`<c r="${a}" s="${Number.isInteger(v)?2:0}"><v>${v}</v></c>`;if(v.t)return`<c r="${a}" s="3"><v>${Math.round(Date.UTC(+v.t.slice(0,4),v.t.slice(5,7)-1,+v.t.slice(8))/864e5)+25569}</v></c>`;if(v.f)return`<c r="${a}" s="4"><f>${v.f}</f><v>${v.v}</v></c>`;
- return`<c r="${a}" t="inlineStr"${v.h!=null?' s="1"':''}><is><t xml:space="preserve">${X_(v.h!=null?v.h:v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData></worksheet>`}
-function excel(){const R=saring(),h=a=>a.map(x=>({h:x}));if(!R.length){kabar('Tidak ada nota untuk diunduh di tampilan ini.');return}
+function lembar(R,lb,o){const g=y=>o&&y?5:0;return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"${o?` xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`:''}>${o?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':''}<cols>${lb.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${R.map((r,y)=>`<row r="${y+1}"${o&&o.t[y]?` ht="${o.t[y]}" customHeight="1"`:''}>${r.map((v,i)=>{const a=kol(i)+(y+1);if(v===''||v==null)return'';
+ if(typeof v==='number')return`<c r="${a}" s="${(Number.isInteger(v)?2:0)+g(y)}"><v>${v}</v></c>`;if(v.t)return`<c r="${a}" s="${3+g(y)}"><v>${Math.round(Date.UTC(+v.t.slice(0,4),v.t.slice(5,7)-1,+v.t.slice(8))/864e5)+25569}</v></c>`;if(v.f)return`<c r="${a}" s="4"><f>${v.f}</f><v>${v.v}</v></c>`;
+ return`<c r="${a}" t="inlineStr"${v.h!=null?' s="1"':g(y)?' s="5"':''}><is><t xml:space="preserve">${X_(v.h!=null?v.h:v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData>${o?'<pageSetup paperSize="9" fitToHeight="0"/><drawing r:id="r1"/>':''}</worksheet>`}
+/* lembar foto: satu baris per foto, gambarnya di kolom E */
+async function lembarFoto(R){const B=[['Tanggal','No. nota','Toko atau pihak','Total','Foto'].map(x=>({h:x}))],t=[0],im=[];
+ for(const x of R)for(const y of ftn(x)){let j=y.blob,w=0,h=0;if(!pdf(y))try{if(j.type!=='image/jpeg')j=await kecil(j);const b=await createImageBitmap(j);w=b.width;h=b.height;b.close()}catch(e){w=0}
+  B.push([{t:x.tgl},x.no,x.pihak||x.kat,x.total,w?'':pdf(y)?'Berkas PDF, buka dari halaman Rekap Nota':'Foto tidak bisa dibaca']);t.push(w?366:0);if(w){const s=Math.min(360/w,476/h);im.push({r:B.length-1,w:Math.round(w*s*9525),h:Math.round(h*s*9525),d:new Uint8Array(await j.arrayBuffer())})}}
+ return{B,t,im}}
+async function excel(){const R=saring(),h=a=>a.map(x=>({h:x}));if(!R.length){kabar('Tidak ada nota untuk diunduh di tampilan ini.');return}
  const sa=F.on?0:D.filter(sblm).reduce((s,x)=>s+nilai(x),0),A=[[{h:nm.value}],['Periode: '+nmP()+(F.on?' (tersaring)':'')],[],h(['Tanggal','Jenis','No. nota','Toko atau pihak','Kategori','Proyek','Cara bayar','Catatan','Masuk','Keluar','Saldo'])];
  if(!F.on&&P.y)A.push(['','','',{h:'Saldo sebelumnya'},'','','','','','',sa]);const a1=A.length+1;let s=sa;
  R.forEach(x=>{s+=nilai(x);const n=A.length+1,q=n===a1?(a1===6?'K5+':''):`K${n-1}+`;A.push([{t:x.tgl},x.jenis==='m'?'Pemasukan':'Pengeluaran',x.no,x.pihak,x.kat,x.proyek,x.cara,x.cat,x.jenis==='m'?x.total:'',x.jenis==='k'?x.total:'',{f:`${q}I${n}-J${n}`,v:s}])});
  const z=A.length;A.push([{h:'Jumlah'},'','','','','','','',{f:`SUM(I${a1}:I${z})`,v:jml(R,'m')},{f:`SUM(J${a1}:J${z})`,v:jml(R,'k')}]);
  const K=[h(['Kategori','Masuk','Keluar'])];[...new Set(R.map(x=>x.kat||'Tanpa kategori'))].sort().forEach(k=>{const a=R.filter(x=>(x.kat||'Tanpa kategori')===k);K.push([k,jml(a,'m'),jml(a,'k')])});
  const I=[h(['Tanggal','No. nota','Toko atau pihak','Barang','Jumlah','Harga satuan','Nilai'])];R.forEach(x=>x.item.forEach(i=>I.push([{t:x.tgl},x.no,x.pihak,i.n,i.q,i.h,Math.round(i.q*i.h)])));
- const S=[['Nota',lembar(A,[12,13,15,28,20,20,13,30,15,15,16])],['Per kategori',lembar(K,[28,16,16])],['Rincian barang',lembar(I,[12,15,28,30,10,15,16])]],N='http://schemas.openxmlformats.org/',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
- unduh(zip([['[Content_Types].xml',H+`<Types xmlns="${N}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${S.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+ const S=[['Nota',lembar(A,[12,13,15,28,20,20,13,30,15,15,16])],['Per kategori',lembar(K,[28,16,16])],['Rincian barang',lembar(I,[12,15,28,30,10,15,16])]],Q=await lembarFoto(R),ad=Q.B.length>1,N='http://schemas.openxmlformats.org/',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';if(ad)S.push(['Foto nota',lembar(Q.B,[12,15,28,16,53],{t:Q.t})]);
+ unduh(zip([['[Content_Types].xml',H+`<Types xmlns="${N}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/>${ad?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${S.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
  ['_rels/.rels',H+`<Relationships xmlns="${N}package/2006/relationships"><Relationship Id="r1" Type="${N}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
  ['xl/workbook.xml',H+`<workbook xmlns="${N}spreadsheetml/2006/main" xmlns:r="${N}officeDocument/2006/relationships"><sheets>${S.map((x,i)=>`<sheet name="${x[0]}" sheetId="${i+1}" r:id="r${i+1}"/>`).join('')}</sheets></workbook>`],
  ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${N}package/2006/relationships">${S.map((_,i)=>`<Relationship Id="r${i+1}" Type="${N}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="r9" Type="${N}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
- ['xl/styles.xml',H+`<styleSheet xmlns="${N}spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.##"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="3" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf numFmtId="3" applyNumberFormat="1"/></cellXfs></styleSheet>`],
- ...S.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x[1]])]),`${nf2(nm.value)} ${nmP()}.xlsx`);kabar(`${R.length} nota diunduh ke Excel.`)}
-$('#xls').onclick=excel;
+ ['xl/styles.xml',H+`<styleSheet xmlns="${N}spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.##"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="10"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="3" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf numFmtId="3" applyNumberFormat="1"/><xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf fontId="1" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="3" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="165" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="3" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>`],
+ ...S.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x[1]]),
+ ...(ad?[[`xl/worksheets/_rels/sheet${S.length}.xml.rels`,H+`<Relationships xmlns="${N}package/2006/relationships"><Relationship Id="r1" Type="${N}officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+ ['xl/drawings/drawing1.xml',H+`<xdr:wsDr xmlns:xdr="${N}drawingml/2006/spreadsheetDrawing" xmlns:a="${N}drawingml/2006/main" xmlns:r="${N}officeDocument/2006/relationships">${Q.im.map((m,i)=>`<xdr:oneCellAnchor><xdr:from><xdr:col>4</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${m.r}</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from><xdr:ext cx="${m.w}" cy="${m.h}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i+2}" name="Foto ${i+1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="r${i+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${m.w}" cy="${m.h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join('')}</xdr:wsDr>`],
+ ['xl/drawings/_rels/drawing1.xml.rels',H+`<Relationships xmlns="${N}package/2006/relationships">${Q.im.map((m,i)=>`<Relationship Id="r${i+1}" Type="${N}officeDocument/2006/relationships/image" Target="../media/foto${i+1}.jpeg"/>`).join('')}</Relationships>`],
+ ...Q.im.map((m,i)=>[`xl/media/foto${i+1}.jpeg`,m.d])]:[])]),`${nf2(nm.value)} ${nmP()}.xlsx`);kabar(`${R.length} nota${Q.im.length?` dan ${Q.im.length} foto`:''} diunduh ke Excel.`)}
+$('#xls').onclick=async()=>{const b=$('#xls');b.disabled=true;try{await excel()}catch(e){kabar('Excel gagal dibuat: '+e.message)}finally{b.disabled=false}};
 buka().then(d=>{db=d;return muat()}).catch(e=>{$('#ls').innerHTML='<div class="ks"><h2 class="er">Penyimpanan browser tidak bisa dibuka</h2><p>Nota tidak akan tersimpan. Buka halaman ini di Chrome atau Edge biasa, bukan mode samaran.</p></div>';$('#baru').disabled=true});
 })();
 </script>
