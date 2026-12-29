@@ -21,8 +21,8 @@ input,select,textarea{background:var(--bg);border:1px solid var(--base);border-r
 header{padding:20px 0 0}
 .at{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .at h1{font-size:1.7rem;line-height:1.2;margin:0;flex:1 1 260px}
-.at h1 input{border:1px solid transparent;font-weight:650;padding:4px 8px;margin-left:-9px;background:none;text-overflow:ellipsis}
-.at h1 input:hover{border-color:var(--line)}
+.at h1 input{border:1px dashed var(--base);border-radius:7px;font-weight:650;padding:4px 8px;margin-left:-9px;background:none;text-overflow:ellipsis}
+.at h1 input:hover{border-style:solid}
 .per{display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap}
 .per select{width:auto}
 .sum{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:10px 44px;align-items:end;padding:22px 0;margin:0}
@@ -85,6 +85,9 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 #lh{width:auto;max-width:calc(100vw - 24px)}#lh img{display:block;max-width:100%;max-height:calc(100dvh - 100px);margin:auto}
 #lh .ak{margin:0;padding:10px 16px}
 #ts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;display:flex;gap:18px;z-index:98;max-width:calc(100vw - 24px)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ls tbody tr{cursor:pointer}.ax{text-align:right;white-space:nowrap}.kc{padding:4px 11px;min-height:34px;font-size:14.5px}.un{font-size:14px;color:var(--ink2);margin-left:8px;padding:0}
+#du{width:min(460px,calc(100vw - 24px))}#duf{padding:22px 24px 0;overflow-wrap:anywhere}#duf h2{margin:0 0 12px}#duf p{margin:10px 0 0;color:var(--ink2);font-size:15px}
 .pr{display:none}
 @media screen and (max-width:760px){
  .per{flex-wrap:nowrap}.per select{flex:1;min-width:0}
@@ -97,7 +100,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
  #ls td{border:0;padding:0}#ls td:empty{display:none}
  #ls .tg{grid-row:2;color:var(--ink2);font-size:14px}#ls .pk{grid-row:1;grid-column:1}#ls .mk{grid-row:1;grid-column:2}
  #ls .mk::before{content:"+ "}#ls .kk::before{content:"− "}#ls tfoot .mk,#ls tfoot .kk{grid-row:auto;grid-column:1/-1}
- #ls .kt{grid-row:3;grid-column:1/-1;font-size:14px;color:var(--ink2)}#ls .fo{grid-row:2;grid-column:2}
+ #ls .kt{grid-row:3;grid-column:1/-1;font-size:14px;color:var(--ink2)}#ls .fo{grid-row:2;grid-column:2}#ls .ax{grid-column:1/-1;text-align:left;margin-top:8px}#ls .kc{min-height:42px;padding:6px 16px}
  .gd label{grid-column:1/-1}.gd .d2{grid-column:span 3}
  #fm{padding:18px 16px 0}
  .it{grid-template-columns:62px 1fr 1fr 42px}.it>:first-child{grid-column:1/-1}.it.hd{display:none}
@@ -107,7 +110,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 @page{size:A4;margin:14mm}
 @media print{
  :root{--bg:#fff;--ink:#000;--ink2:#444;--line:#ccc;--base:#888;--soft:#fff}
- .np,nav,.fl,.per,footer,#ts,#tip,dialog,.fo{display:none!important}
+ .at h1 input{border:0}.np,nav,.fl,.per,footer,#ts,#tip,dialog,.fo{display:none!important}
  .w{padding:0;max-width:none}body{font-size:10.5pt}table{font-size:9pt}th,td{padding-top:5px;padding-bottom:5px}
  #vr[hidden],#vn[hidden]{display:block!important}.pr{display:block;margin:0}tr,.gf{break-inside:avoid}h2,.lg{break-after:avoid}
  .sum div:last-child dd{font-size:1.5rem}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.br{text-decoration:none}
@@ -159,6 +162,7 @@ Data dan foto tersimpan di browser ini saja. Kalau data browser dihapus atau gan
  <div class="ak"><button type="button" class="tx er" id="hp">Hapus nota</button><span class="s"></span><button type="button" class="b" id="bt">Batal</button><button class="b u" id="sp">Simpan</button></div>
  <datalist id="dka"></datalist><datalist id="dpi"></datalist><datalist id="dpr"></datalist>
 </form></dialog>
+<dialog id="du" aria-labelledby="duj"><form id="duf"><h2 id="duj"></h2><input id="dui" aria-label="Nama baru" autocomplete="off"><p id="duk" role="status"></p><div class="ak"><span class="s"></span><button type="button" class="b" id="dub">Batal</button><button class="b u">Simpan</button></div></form></dialog>
 <dialog id="lh" aria-label="Foto nota"><img alt="Foto nota"><div class="ak"><button class="b" id="ls1">‹</button><button class="b" id="ls2">›</button><span class="s" id="lk"></span><button class="b" id="lt">Tutup</button></div></dialog>
 <div id="ts" role="status" hidden></div><div id="tip" hidden></div>
 
@@ -218,28 +222,29 @@ function daftar(ct,sa){
  const R=saring();$('#fl').hidden=!D.length;
  if(!R.length){$('#ls').innerHTML=!D.length?'<div class="ks"><h2>Belum ada nota</h2><p>Mulai dengan mencatat uang yang ada sekarang sebagai pemasukan berkategori "Saldo awal", lalu masukkan nota satu per satu.</p><button class="b u np" data-baru="m">Catat saldo awal</button> <button class="b np" data-baru="k">Tambah nota pengeluaran</button></div>':`<div class="ks"><h2>Tidak ada nota yang cocok</h2><p>${F.on?'Coba ubah pencarian atau saringannya.':'Belum ada nota untuk '+E(nmP())+'.'}</p>${F.on?'<button class="b np" data-reset>Hapus saringan</button>':''}</div>`;return}
  let s=sa;const T=R.map(x=>{s+=nilai(x);return[x,s]});if(!ct&&$('#ur').value==='d')T.reverse();
- $('#ls').innerHTML=`<table><thead><tr><th>Tanggal</th><th>Nota</th><th>Kategori</th><th class="n">Masuk</th><th class="n">Keluar</th>${F.on?'':'<th class="n">Saldo</th>'}<th class="fo">Foto</th></tr></thead><tbody>`+T.map(([x,s])=>{const k=[x.no&&'No. '+x.no,x.item.map(i=>i.n).filter(Boolean).join(', '),x.cat].filter(Boolean).join('. '),l=[x.proyek,x.cara==='Tunai'?'':x.cara].filter(Boolean).join(', ');
-  return `<tr><td class="tg">${tgl(x.tgl)}</td><td class="pk"><button class="br" data-id="${E(x.id)}">${E(x.pihak||x.kat||'Tanpa nama')}</button>${k?`<small>${E(k)}</small>`:''}</td><td class="kt">${E(x.kat)}${l?`<small>${E(l)}</small>`:''}</td><td class="n mk">${x.jenis==='m'?nf.format(x.total):''}</td><td class="n mk kk">${x.jenis==='k'?nf.format(x.total):''}</td>${F.on?'':`<td class="n hs">${nf.format(s)}</td>`}<td class="fo">${x.foto?`<button class="tx" data-foto="${E(x.id)}">${x.foto} foto</button>`:''}</td></tr>`}).join('')+
- `</tbody><tfoot><tr><td colspan="3">Jumlah ${R.length} nota${F.on?' yang cocok':''}</td><td class="n mk">${nf.format(jml(R,'m'))}</td><td class="n mk kk">${nf.format(jml(R,'k'))}</td>${F.on?'':'<td class="hs"></td>'}<td class="fo"></td></tr></tfoot></table>`;
+ $('#ls').innerHTML=`<table><thead><tr><th>Tanggal</th><th>Nota</th><th>Kategori</th><th class="n">Masuk</th><th class="n">Keluar</th>${F.on?'':'<th class="n">Saldo</th>'}<th class="fo">Foto</th><th class="np ax"><span class="vh">Tindakan</span></th></tr></thead><tbody>`+T.map(([x,s])=>{const k=[x.no&&'No. '+x.no,x.item.map(i=>i.n).filter(Boolean).join(', '),x.cat].filter(Boolean).join('. '),l=[x.proyek,x.cara==='Tunai'?'':x.cara].filter(Boolean).join(', ');
+  return `<tr data-r="${E(x.id)}"><td class="tg">${tgl(x.tgl)}</td><td class="pk"><button class="br" data-id="${E(x.id)}">${E(x.pihak||x.kat||'Tanpa nama')}</button>${k?`<small>${E(k)}</small>`:''}</td><td class="kt">${E(x.kat)}${l?`<small>${E(l)}</small>`:''}</td><td class="n mk">${x.jenis==='m'?nf.format(x.total):''}</td><td class="n mk kk">${x.jenis==='k'?nf.format(x.total):''}</td>${F.on?'':`<td class="n hs">${nf.format(s)}</td>`}<td class="fo">${x.foto?`<button class="tx" data-foto="${E(x.id)}">${x.foto} foto</button>`:''}</td><td class="np ax"><button class="b kc" data-id="${E(x.id)}" aria-label="Ubah nota ${E(x.pihak||x.kat)}">Ubah</button> <button class="b kc" data-hps="${E(x.id)}" aria-label="Hapus nota ${E(x.pihak||x.kat)}">Hapus</button></td></tr>`}).join('')+
+ `</tbody><tfoot><tr><td colspan="3">Jumlah ${R.length} nota${F.on?' yang cocok':''}</td><td class="n mk">${nf.format(jml(R,'m'))}</td><td class="n mk kk">${nf.format(jml(R,'k'))}</td>${F.on?'':'<td class="hs"></td>'}<td class="fo"></td><td class="np ax"></td></tr></tfoot></table>`;
 }
 const grup=(a,f)=>{const m=new Map;a.forEach(x=>{const k=f(x);m.set(k,(m.get(k)||0)+x.total)});return[...m].sort((a,b)=>b[1]-a[1])};
+const ub=(f,j,v)=>` <button class="tx np un" data-nm="${f}" data-j="${j}" data-v="${E(v)}" aria-label="Ubah nama ${E(v||'yang kosong')}">Ubah nama</button>`;
 function perKat(A,j){const a=A.filter(x=>x.jenis===j),t=jml(a,j),g=grup(a,x=>x.kat||'Tanpa kategori');
- return `<h2>${j==='k'?'Pengeluaran':'Pemasukan'} per kategori</h2>`+(g.length?`<table><tbody>${g.map(([k,v])=>`<tr><td style="width:60%">${E(k)}<div class="kb ${j==='k'?'o':'i'}" style="width:${v/g[0][1]*100}%"></div></td><td class="n">${nf.format(v)}</td><td class="n">${nf.format(Math.round(v/t*1000)/10)}%</td></tr>`).join('')}</tbody><tfoot><tr><td>Jumlah</td><td class="n">${nf.format(t)}</td><td></td></tr></tfoot></table>`:'<p>Belum ada data di periode ini.</p>')}
+ return `<h2>${j==='k'?'Pengeluaran':'Pemasukan'} per kategori</h2>`+(g.length?`<table><tbody>${g.map(([k,v])=>`<tr><td style="width:60%">${E(k)}${ub('kat',j,k==='Tanpa kategori'?'':k)}<div class="kb ${j==='k'?'o':'i'}" style="width:${v/g[0][1]*100}%"></div></td><td class="n">${nf.format(v)}</td><td class="n">${nf.format(Math.round(v/t*1000)/10)}%</td></tr>`).join('')}</tbody><tfoot><tr><td>Jumlah</td><td class="n">${nf.format(t)}</td><td></td></tr></tfoot></table>`:'<p>Belum ada data di periode ini.</p>')}
 function bulanan(y){let s=D.filter(x=>x.tgl<y).reduce((s,x)=>s+nilai(x),0);return BL.map((b,i)=>{const a=D.filter(x=>x.tgl.startsWith(y+'-'+String(i+1).padStart(2,'0'))),m=jml(a,'m'),k=jml(a,'k');s+=m-k;return{b,m,k,s,n:a.length}})}
 function rekap(A){
  if(!D.length){$('#vr').innerHTML='<div class="ks"><p>Rekap muncul setelah ada nota.</p></div>';return}
  const y=P.y||D.map(x=>x.tgl).sort().pop().slice(0,4),B=bulanan(y),mx=Math.max(1,...B.map(b=>Math.max(b.m,b.k)));
  const pr=[...new Set(A.map(x=>x.proyek).filter(Boolean))];
  $('#vr').innerHTML=`<div class="dua"><div>${perKat(A,'k')}</div><div>${perKat(A,'m')}</div></div>`+
- (pr.length?`<h2>Per proyek atau kegiatan</h2><table><thead><tr><th>Proyek</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Selisih</th></tr></thead><tbody>${[...pr.sort(),''].map(p=>{const a=A.filter(x=>(x.proyek||'')===p);if(!a.length)return'';const m=jml(a,'m'),k=jml(a,'k');return`<tr><td>${E(p||'Tanpa proyek')}</td><td class="n">${nf.format(m)}</td><td class="n">${nf.format(k)}</td><td class="n">${nf.format(m-k)}</td></tr>`}).join('')}</tbody></table>`:'')+
+ (pr.length?`<h2>Per proyek atau kegiatan</h2><table><thead><tr><th>Proyek</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Selisih</th></tr></thead><tbody>${[...pr.sort(),''].map(p=>{const a=A.filter(x=>(x.proyek||'')===p);if(!a.length)return'';const m=jml(a,'m'),k=jml(a,'k');return`<tr><td>${E(p||'Tanpa proyek')}${ub('proyek','',p)}</td><td class="n">${nf.format(m)}</td><td class="n">${nf.format(k)}</td><td class="n">${nf.format(m-k)}</td></tr>`}).join('')}</tbody></table>`:'')+
  `<h2>Per bulan, ${E(y)}</h2><p class="lg"><span><i class="dt i"></i>Pemasukan</span><span><i class="dt o"></i>Pengeluaran</span></p><div class="gf">${B.map((b,i)=>`<button data-b="${String(i+1).padStart(2,'0')}" data-y="${E(y)}" class="${P.m&&+P.m===i+1?'on':''}" data-t="${b.b} ${E(y)}\nMasuk ${rp(b.m)}\nKeluar ${rp(b.k)}" aria-label="${b.b}: masuk ${rp(b.m)}, keluar ${rp(b.k)}">${b.m?`<i class="i" style="height:${b.m/mx*96}%"></i>`:''}${b.k?`<i class="o" style="height:${b.k/mx*96}%"></i>`:''}</button>`).join('')}</div><div class="gx" aria-hidden="true">${BL.map(b=>`<span>${b.slice(0,3)}</span>`).join('')}</div>`+
  `<table class="bl" style="margin-top:22px"><thead><tr><th>Bulan</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Selisih</th><th class="n">Saldo akhir</th></tr></thead><tbody>${B.filter(b=>b.n).map(b=>`<tr><td>${b.b}</td><td class="n">${nf.format(b.m)}</td><td class="n">${nf.format(b.k)}</td><td class="n">${nf.format(b.m-b.k)}</td><td class="n">${nf.format(b.s)}</td></tr>`).join('')}</tbody></table>`;
 }
 function tab(r){$('#vn').hidden=r;$('#vr').hidden=!r;$('#tn').setAttribute('aria-selected',!r);$('#tr').setAttribute('aria-selected',r)}
 $('#tn').onclick=()=>tab(false);$('#tr').onclick=()=>tab(true);
 ['cari','fj','fk','fp','ur'].forEach(i=>$('#'+i).addEventListener('input',()=>gambar()));
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
- if(d.id)form(D.find(x=>x.id===d.id));else if(d.foto)lihat(d.foto);else if(d.baru)form(null,d.baru,d.baru==='m'?'Saldo awal':'');
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){const r=e.target.closest('[data-r]');if(r&&!String(getSelection()))form(D.find(x=>x.id===r.dataset.r));return}const d=t.dataset;
+ if(d.hps)hapus(D.find(x=>x.id===d.hps));else if(d.nm)ubahNama(d.nm,d.j,d.v);else if(d.id)form(D.find(x=>x.id===d.id));else if(d.foto)lihat(d.foto);else if(d.baru)form(null,d.baru,d.baru==='m'?'Saldo awal':'');
  else if('bk' in d)cadang();else if('reset' in d){['cari','fj','fk','fp'].forEach(i=>$('#'+i).value='');gambar()}
  else if(d.b){P={y:d.y,m:d.b};tip.hidden=true;gambar()}});
 const tip=$('#tip');function tp(e){const t=e.target.closest&&e.target.closest('[data-t]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.t;tip.hidden=false;const r=t.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left+r.width/2-tip.offsetWidth/2))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-6)+'px'}
@@ -288,7 +293,16 @@ fm.onsubmit=async e=>{e.preventDefault();if(sibuk)return;const n={id:X?X.id:uid(
  const ds=Fo.map(x=>({id:x.id,nota:n.id,blob:x.blob}));$('#sp').disabled=true;
  try{await tulis((a,b)=>{a.put(n);Hf.forEach(i=>b.delete(i));ds.forEach(x=>b.put(x))});dg.close();if(!dlm(n))P={y:n.tgl.slice(0,4),m:P.m?n.tgl.slice(5,7):''};await muat();kabar('Nota tersimpan.');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>0)}
  catch(z){galat('Nota gagal disimpan: '+(z.name==='QuotaExceededError'?'ruang penyimpanan browser penuh.':z.message))}finally{$('#sp').disabled=false}};
-$('#hp').onclick=async()=>{const n=X,fs=await baca('foto','nota',n.id);await tulis((a,b)=>{a.delete(n.id);fs.forEach(x=>b.delete(x.id))});dg.close();await muat();kabar('Nota dihapus.',async()=>{await tulis((a,b)=>{a.put(n);fs.forEach(x=>b.put(x))});muat()})};
+$('#hp').onclick=()=>hapus(X);
+async function hapus(n){const fs=await baca('foto','nota',n.id);await tulis((a,b)=>{a.delete(n.id);fs.forEach(x=>b.delete(x.id))});dg.close();await muat();kabar('Nota dihapus.',async()=>{await tulis((a,b)=>{a.put(n);fs.forEach(x=>b.put(x))});muat()})}
+
+/* ubah nama kategori atau proyek di semua nota sekaligus */
+const du=$('#du');let U=null;
+function ubahNama(fl,j,v){U={fl,a:D.filter(x=>x[fl]===v&&(!j||x.jenis===j)),v,j};const w=fl==='kat'?'kategori':'proyek';$('#duj').textContent=v?`Ubah nama ${w} "${v}"`:`Isi ${w} yang kosong`;$('#dui').value=v;$('#dui').maxLength=fl==='kat'?60:80;isiDu();du.showModal();$('#dui').select()}
+function isiDu(){const b=$('#dui').value.trim(),ada=b&&b!==U.v&&D.some(x=>x[U.fl]===b&&(!U.j||x.jenis===U.j));$('#duk').textContent=`Berlaku untuk ${U.a.length} nota di semua periode.`+(ada?` "${b}" sudah ada, jadi keduanya akan digabung.`:'')}
+$('#dui').oninput=isiDu;$('#dub').onclick=()=>du.close();
+$('#duf').onsubmit=async e=>{e.preventDefault();const b=$('#dui').value.trim();if(!b){$('#duk').textContent='Nama tidak boleh kosong.';return}du.close();if(b===U.v)return;const lama=U.a,fl=U.fl;
+ try{await tulis(a=>lama.forEach(x=>a.put({...x,[fl]:b})));await muat();kabar(`${lama.length} nota diubah.`,async()=>{await tulis(a=>lama.forEach(x=>{const k=D.find(y=>y.id===x.id);if(k)a.put({...k,[fl]:x[fl]})}));muat()})}catch(z){kabar('Gagal mengubah: '+z.message)}};
 
 /* lihat foto */
 let G=[],gi=0,gu;const lh=$('#lh');
